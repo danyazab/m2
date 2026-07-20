@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#04070b" />
+    <meta name="color-scheme" content="dark" />
+    <title>Key Fragment Protocol</title>
+
+    <style>
+        /* =========================================================
+           1. ОСНОВНІ ЗМІННІ
+           ========================================================= */
+        :root {
+            --bg-0: #020407;
+            --bg-1: #07111a;
+            --panel: rgba(8, 18, 27, 0.82);
+            --panel-strong: rgba(4, 10, 15, 0.96);
+            --text: #edfdfd;
+            --muted: #89a1a8;
+            --cyan: #71f7ff;
+            --cyan-dark: #25bfc9;
+            --green: #8effc6;
+            --green-dark: #24d987;
+            --red: #ff6070;
+            --gold: #ffd574;
+            --line: rgba(113, 247, 255, 0.18);
+            --line-strong: rgba(113, 247, 255, 0.46);
+            --radius: 24px;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --screen-h: 100svh;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            min-width: 320px;
+            min-height: 100%;
+            background: var(--bg-0);
+        }
+
+        body {
+            margin: 0;
+            min-width: 320px;
+            min-height: var(--screen-h);
+            overflow-x: hidden;
+            color: var(--text);
+            background:
+                    radial-gradient(circle at 50% 28%, rgba(49, 208, 219, 0.12), transparent 30%),
+                    linear-gradient(180deg, #020507 0%, #07111a 52%, #020407 100%);
+            font-family:
+                    Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont,
+                    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        button {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        /* =========================================================
+           2. ЖИВИЙ ФОН
+           ========================================================= */
+        .world {
+            position: relative;
+            min-height: var(--screen-h);
+            isolation: isolate;
+            overflow: hidden;
+        }
+
+        .background,
+        .background::before,
+        .background::after {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        .background {
+            z-index: -10;
+            background:
+                    radial-gradient(circle at 50% 38%, rgba(68, 233, 241, 0.12), transparent 22%),
+                    radial-gradient(circle at 18% 12%, rgba(44, 98, 129, 0.14), transparent 32%),
+                    radial-gradient(circle at 88% 78%, rgba(28, 132, 104, 0.10), transparent 35%),
+                    linear-gradient(180deg, rgba(2, 4, 7, 0.18), rgba(2, 5, 8, 0.95));
+        }
+
+        .background::before {
+            content: "";
+            z-index: -9;
+            opacity: 0.36;
+            background-image:
+                    linear-gradient(rgba(112, 235, 245, 0.04) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(112, 235, 245, 0.04) 1px, transparent 1px);
+            background-size: 34px 34px;
+            transform: perspective(520px) rotateX(64deg) translateY(34%);
+            transform-origin: center bottom;
+            mask-image: linear-gradient(to top, black 15%, transparent 88%);
+        }
+
+        .background::after {
+            content: "";
+            z-index: -8;
+            opacity: 0.16;
+            background:
+                    repeating-linear-gradient(
+                            90deg,
+                            transparent 0 18px,
+                            rgba(196, 255, 255, 0.04) 19px,
+                            transparent 20px 56px
+                    ),
+                    repeating-linear-gradient(
+                            0deg,
+                            transparent 0 30px,
+                            rgba(196, 255, 255, 0.025) 31px,
+                            transparent 32px 72px
+                    );
+            animation: gridDrift 20s linear infinite;
+        }
+
+        #particleCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: -6;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .fog {
+            position: fixed;
+            z-index: -7;
+            width: 62vw;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            pointer-events: none;
+            filter: blur(72px);
+            opacity: 0.17;
+            mix-blend-mode: screen;
+        }
+
+        .fog-a {
+            left: -35%;
+            top: 4%;
+            background: #2bbfcb;
+            animation: fogA 16s ease-in-out infinite alternate;
+        }
+
+        .fog-b {
+            right: -35%;
+            bottom: 1%;
+            background: #1c7c6d;
+            animation: fogB 19s ease-in-out infinite alternate;
+        }
+
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            pointer-events: none;
+            opacity: 0.10;
+            background: repeating-linear-gradient(
+                    180deg,
+                    transparent 0 3px,
+                    rgba(206, 255, 255, 0.06) 4px,
+                    transparent 5px 7px
+            );
+            mix-blend-mode: soft-light;
+        }
+
+        .noise {
+            position: fixed;
+            inset: -60%;
+            z-index: 19;
+            pointer-events: none;
+            opacity: 0.028;
+            background-image:
+                    repeating-radial-gradient(circle at 12% 33%, #fff 0 0.7px, transparent 0.8px 3px);
+            background-size: 7px 7px;
+            animation: noiseShift 0.35s steps(2) infinite;
+        }
+
+        .vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 18;
+            pointer-events: none;
+            box-shadow:
+                    inset 0 0 90px 28px rgba(0, 0, 0, 0.74),
+                    inset 0 -70px 120px rgba(0, 0, 0, 0.52);
+        }
+
+        /* =========================================================
+           3. ПОЧАТКОВА ЗАСТАВКА
+           ========================================================= */
+        .boot-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding:
+                    calc(18px + var(--safe-top))
+                    16px
+                    calc(18px + var(--safe-bottom));
+            background:
+                    radial-gradient(circle at 50% 45%, rgba(47, 213, 223, 0.14), transparent 28%),
+                    linear-gradient(180deg, #020507 0%, #061018 58%, #020406 100%);
+            transition: opacity 0.8s ease, visibility 0s 0.8s;
+        }
+
+        .boot-screen.hidden {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .boot-grid {
+            position: absolute;
+            inset: 0;
+            opacity: 0.24;
+            background-image:
+                    linear-gradient(rgba(102, 238, 248, 0.045) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(102, 238, 248, 0.045) 1px, transparent 1px);
+            background-size: 32px 32px;
+            mask-image: radial-gradient(circle at center, black, transparent 78%);
+            animation: bootGridMove 9s linear infinite;
+        }
+
+        .boot-panel {
+            position: relative;
+            width: min(100%, 520px);
+            overflow: hidden;
+            border: 1px solid rgba(111, 246, 255, 0.24);
+            border-radius: 22px;
+            padding: clamp(24px, 7vw, 42px) clamp(18px, 6vw, 36px);
+            background:
+                    linear-gradient(145deg, rgba(10, 25, 35, 0.92), rgba(3, 9, 14, 0.97));
+            box-shadow:
+                    0 35px 100px rgba(0, 0, 0, 0.68),
+                    0 0 60px rgba(53, 219, 231, 0.08),
+                    inset 0 0 40px rgba(88, 236, 246, 0.035);
+        }
+
+        .boot-panel::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(
+                    110deg,
+                    transparent 20%,
+                    rgba(150, 251, 255, 0.08) 45%,
+                    transparent 70%
+            );
+            transform: translateX(-130%);
+            animation: sweep 2.4s ease-in-out infinite;
+        }
+
+        .boot-logo {
+            position: relative;
+            width: 68px;
+            height: 68px;
+            margin: 0 auto 23px;
+            border: 1px solid rgba(111, 246, 255, 0.46);
+            border-radius: 21px;
+            transform: rotate(45deg);
+            box-shadow:
+                    0 0 30px rgba(77, 231, 240, 0.14),
+                    inset 0 0 24px rgba(77, 231, 240, 0.08);
+            animation: bootLogoPulse 1.6s ease-in-out infinite;
+        }
+
+        .boot-logo::before,
+        .boot-logo::after {
+            content: "";
+            position: absolute;
+            inset: 50%;
+            transform: translate(-50%, -50%);
+            border: 1px solid rgba(139, 250, 255, 0.68);
+        }
+
+        .boot-logo::before {
+            width: 28px;
+            height: 28px;
+        }
+
+        .boot-logo::after {
+            width: 8px;
+            height: 8px;
+            background: var(--cyan);
+            box-shadow: 0 0 15px var(--cyan);
+        }
+
+        .boot-kicker {
+            position: relative;
+            color: var(--cyan);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.64rem;
+            font-weight: 850;
+            letter-spacing: 0.18em;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .boot-title {
+            position: relative;
+            min-height: 2.45em;
+            margin: 13px 0 0;
+            color: #efffff;
+            font-size: clamp(1.35rem, 6vw, 2.1rem);
+            line-height: 1.15;
+            letter-spacing: -0.035em;
+            text-align: center;
+            text-wrap: balance;
+        }
+
+        .boot-status {
+            position: relative;
+            min-height: 1.7em;
+            margin: 12px 0 0;
+            color: #89a5ad;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: clamp(0.68rem, 2.7vw, 0.82rem);
+            letter-spacing: 0.05em;
+            text-align: center;
+        }
+
+        .start-button {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 11px;
+            width: 100%;
+            min-height: 58px;
+            margin-top: 24px;
+            overflow: hidden;
+            border: 1px solid rgba(126, 246, 255, 0.38);
+            border-radius: 16px;
+            color: #031114;
+            background: linear-gradient(105deg, #69f2f9 0%, #a4ffe4 56%, #66e5f0 100%);
+            box-shadow:
+                    0 15px 40px rgba(52, 216, 222, 0.24),
+                    0 0 42px rgba(85, 235, 242, 0.18),
+                    inset 0 1px rgba(255, 255, 255, 0.82);
+            font-size: 0.78rem;
+            font-weight: 950;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+            cursor: pointer;
+            animation: startPulse 1.6s ease-in-out infinite;
+        }
+
+        .start-button::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                    110deg,
+                    transparent 15%,
+                    rgba(255, 255, 255, 0.55) 45%,
+                    transparent 72%
+            );
+            transform: translateX(-130%);
+            animation: sweep 2.4s ease-in-out infinite;
+        }
+
+        .start-button > span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .start-button:active {
+            transform: scale(0.985);
+        }
+
+        .start-button.started {
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        .start-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #041d22;
+            box-shadow:
+                    0 0 0 6px rgba(4, 29, 34, 0.09),
+                    0 0 13px rgba(4, 29, 34, 0.32);
+        }
+
+        .boot-progress {
+            position: relative;
+            height: 5px;
+            margin-top: 24px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(112, 226, 237, 0.08);
+            box-shadow: inset 0 0 9px rgba(0, 0, 0, 0.5);
+        }
+
+        .boot-progress span {
+            display: block;
+            width: 0%;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--cyan-dark), var(--cyan), var(--green));
+            box-shadow: 0 0 15px rgba(111, 246, 255, 0.42);
+            transition: width 0.55s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        .boot-nodes {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 17px;
+        }
+
+        .boot-nodes span {
+            height: 6px;
+            border: 1px solid rgba(112, 226, 237, 0.13);
+            border-radius: 999px;
+            background: rgba(112, 226, 237, 0.05);
+            transition: 220ms ease;
+        }
+
+        .boot-nodes span.active {
+            border-color: rgba(142, 255, 198, 0.42);
+            background: var(--green);
+            box-shadow: 0 0 13px rgba(142, 255, 198, 0.4);
+        }
+
+        /* =========================================================
+           4. ОСНОВНА СТОРІНКА
+           ========================================================= */
+        .shell {
+            position: relative;
+            z-index: 2;
+            width: min(100%, 760px);
+            min-height: var(--screen-h);
+            margin: 0 auto;
+            padding:
+                    calc(16px + var(--safe-top))
+                    14px
+                    calc(24px + var(--safe-bottom));
+            display: grid;
+            align-content: center;
+            gap: 14px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(-10px);
+            animation: enterTop 0.7s 0.35s ease forwards;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            padding: 7px 9px 7px 7px;
+            border: 0;
+            border-radius: 999px;
+            color: var(--text);
+            background: rgba(8, 18, 26, 0.52);
+            box-shadow:
+                    inset 0 0 0 1px rgba(133, 242, 255, 0.12),
+                    0 8px 28px rgba(0, 0, 0, 0.22);
+            backdrop-filter: blur(14px);
+        }
+
+        .brand-mark {
+            position: relative;
+            width: 29px;
+            height: 29px;
+            flex: 0 0 29px;
+            border-radius: 9px;
+            border: 1px solid rgba(120, 246, 255, 0.4);
+            background:
+                    linear-gradient(135deg, rgba(101, 246, 255, 0.2), transparent 62%),
+                    rgba(5, 14, 20, 0.9);
+            box-shadow:
+                    0 0 14px rgba(80, 226, 236, 0.18),
+                    inset 0 0 14px rgba(80, 226, 236, 0.08);
+        }
+
+        .brand-mark::before,
+        .brand-mark::after {
+            content: "";
+            position: absolute;
+            inset: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+            border: 1px solid rgba(129, 247, 255, 0.72);
+        }
+
+        .brand-mark::before {
+            width: 10px;
+            height: 10px;
+        }
+
+        .brand-mark::after {
+            width: 4px;
+            height: 4px;
+            background: var(--cyan);
+            box-shadow: 0 0 9px var(--cyan);
+        }
+
+        .brand-copy {
+            display: grid;
+            gap: 1px;
+            min-width: 0;
+        }
+
+        .brand-copy strong {
+            font-size: 0.68rem;
+            line-height: 1;
+            letter-spacing: 0.16em;
+            white-space: nowrap;
+        }
+
+        .brand-copy small {
+            color: var(--muted);
+            font-size: 0.56rem;
+            letter-spacing: 0.12em;
+            white-space: nowrap;
+        }
+
+        .mission-chip {
+            flex: 0 0 auto;
+            padding: 8px 10px;
+            border: 1px solid rgba(142, 255, 198, 0.2);
+            border-radius: 999px;
+            color: var(--green);
+            background: rgba(21, 81, 63, 0.16);
+            font-size: 0.62rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        .mission-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: var(--radius);
+            border: 1px solid var(--line);
+            background:
+                    linear-gradient(145deg, rgba(12, 27, 38, 0.84), rgba(5, 10, 15, 0.92)),
+                    var(--panel);
+            box-shadow:
+                    0 34px 90px rgba(0, 0, 0, 0.56),
+                    0 0 0 1px rgba(100, 240, 255, 0.03) inset,
+                    0 0 60px rgba(55, 204, 217, 0.07);
+            backdrop-filter: blur(24px) saturate(118%);
+            opacity: 0;
+            transform: translateY(22px) scale(0.985);
+            animation: cardEnter 1s 0.5s cubic-bezier(.16, 1, .3, 1) forwards;
+        }
+
+        .mission-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                    linear-gradient(120deg, transparent 8%, rgba(157, 250, 255, 0.08) 33%, transparent 58%);
+            transform: translateX(-120%);
+            animation: panelSweep 7.5s 2s ease-in-out infinite;
+        }
+
+        .mission-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            border-radius: inherit;
+            background:
+                    linear-gradient(90deg, var(--cyan), transparent 17%, transparent 83%, var(--cyan)) top / 100% 1px no-repeat,
+                    linear-gradient(90deg, var(--cyan), transparent 17%, transparent 83%, var(--cyan)) bottom / 100% 1px no-repeat;
+            opacity: 0.22;
+        }
+
+        .corner {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        .corner::before,
+        .corner::after {
+            content: "";
+            position: absolute;
+            background: var(--cyan);
+            box-shadow: 0 0 8px rgba(111, 246, 255, 0.34);
+        }
+
+        .corner::before {
+            width: 17px;
+            height: 1px;
+        }
+
+        .corner::after {
+            width: 1px;
+            height: 17px;
+        }
+
+        .corner-tl { top: 9px; left: 9px; }
+        .corner-tr { top: 9px; right: 9px; transform: rotate(90deg); }
+        .corner-br { right: 9px; bottom: 9px; transform: rotate(180deg); }
+        .corner-bl { left: 9px; bottom: 9px; transform: rotate(270deg); }
+
+        .card-inner {
+            position: relative;
+            z-index: 1;
+            padding: clamp(22px, 6vw, 42px) clamp(17px, 5vw, 40px);
+        }
+
+        .eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 13px;
+            color: var(--cyan);
+            font-size: clamp(0.62rem, 2.5vw, 0.75rem);
+            font-weight: 800;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+        }
+
+        .eyebrow::before {
+            content: "";
+            width: 22px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--cyan));
+            box-shadow: 0 0 7px rgba(111, 246, 255, 0.4);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(2rem, 9vw, 4rem);
+            line-height: 0.96;
+            letter-spacing: -0.052em;
+            text-wrap: balance;
+        }
+
+        h1 .accent {
+            display: block;
+            color: transparent;
+            background: linear-gradient(100deg, #ffffff 0%, #a4faff 45%, #8effc6 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            filter: drop-shadow(0 0 18px rgba(98, 233, 242, 0.14));
+        }
+
+        .intro {
+            margin: 16px 0 0;
+            color: #9eb2b9;
+            font-size: clamp(0.93rem, 3.6vw, 1.08rem);
+            line-height: 1.58;
+        }
+
+        .intro strong {
+            color: #e8fdff;
+        }
+
+        .question-shell {
+            margin-top: 22px;
+            padding: 16px;
+            border: 1px solid rgba(129, 238, 248, 0.13);
+            border-radius: 18px;
+            background:
+                    radial-gradient(circle at 50% 0%, rgba(80, 228, 238, 0.08), transparent 55%),
+                    rgba(2, 9, 14, 0.55);
+            box-shadow: inset 0 0 24px rgba(74, 224, 235, 0.035);
+        }
+
+        .question-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            color: #9ab0b6;
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+        }
+
+        .question-label strong {
+            color: var(--green);
+            font-size: 0.68rem;
+        }
+
+        .question-text {
+            margin: 13px 0 0;
+            color: #f0ffff;
+            font-size: clamp(1.14rem, 4.8vw, 1.5rem);
+            line-height: 1.3;
+            font-weight: 750;
+            text-wrap: balance;
+        }
+
+        .answers {
+            display: grid;
+            gap: 9px;
+            margin-top: 17px;
+        }
+
+        .answer-button {
+            position: relative;
+            width: 100%;
+            min-height: 54px;
+            overflow: hidden;
+            border: 1px solid rgba(125, 231, 241, 0.16);
+            border-radius: 15px;
+            color: #dff8fa;
+            background:
+                    linear-gradient(180deg, rgba(15, 32, 42, 0.92), rgba(5, 13, 19, 0.96));
+            box-shadow:
+                    inset 0 0 16px rgba(103, 236, 245, 0.025),
+                    0 8px 20px rgba(0, 0, 0, 0.16);
+            padding: 13px 14px 13px 52px;
+            text-align: left;
+            font-size: 0.88rem;
+            font-weight: 750;
+            letter-spacing: 0.01em;
+            cursor: pointer;
+            transition:
+                    transform 170ms ease,
+                    border-color 170ms ease,
+                    background 170ms ease,
+                    box-shadow 170ms ease;
+        }
+
+        .answer-button::before {
+            content: attr(data-index);
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            width: 27px;
+            height: 27px;
+            display: grid;
+            place-items: center;
+            transform: translateY(-50%);
+            border: 1px solid rgba(119, 234, 244, 0.18);
+            border-radius: 8px;
+            color: var(--cyan);
+            background: rgba(8, 21, 29, 0.78);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.7rem;
+            font-weight: 900;
+            box-shadow: inset 0 0 10px rgba(111, 246, 255, 0.04);
+        }
+
+        .answer-button:hover {
+            transform: translateY(-2px);
+            border-color: rgba(113, 247, 255, 0.38);
+            box-shadow:
+                    0 12px 26px rgba(0, 0, 0, 0.22),
+                    0 0 22px rgba(81, 227, 238, 0.07);
+        }
+
+        .answer-button:active {
+            transform: scale(0.992);
+        }
+
+        .answer-button.selected {
+            border-color: rgba(113, 247, 255, 0.72);
+            background:
+                    radial-gradient(circle at 12% 50%, rgba(113, 247, 255, 0.11), transparent 36%),
+                    linear-gradient(180deg, rgba(18, 44, 55, 0.96), rgba(5, 16, 22, 0.98));
+            box-shadow:
+                    0 0 0 3px rgba(85, 229, 240, 0.07),
+                    0 0 25px rgba(85, 229, 240, 0.14);
+        }
+
+        .answer-button.correct {
+            border-color: rgba(142, 255, 198, 0.7);
+            color: #eefff5;
+            background:
+                    radial-gradient(circle at 12% 50%, rgba(142, 255, 198, 0.15), transparent 36%),
+                    linear-gradient(180deg, rgba(20, 54, 47, 0.96), rgba(5, 20, 18, 0.98));
+            box-shadow:
+                    0 0 28px rgba(142, 255, 198, 0.18);
+        }
+
+        .answer-button.wrong {
+            border-color: rgba(255, 96, 112, 0.62);
+            color: #ffdfe3;
+            background:
+                    radial-gradient(circle at 12% 50%, rgba(255, 96, 112, 0.15), transparent 36%),
+                    linear-gradient(180deg, rgba(55, 20, 26, 0.96), rgba(19, 5, 8, 0.98));
+            box-shadow:
+                    0 0 28px rgba(255, 96, 112, 0.16);
+            animation: wrongAnswer 0.55s ease;
+        }
+
+        .answer-button:disabled {
+            cursor: default;
+        }
+
+        .system-message {
+            min-height: 24px;
+            margin: 13px 2px 0;
+            color: #7e969e;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.69rem;
+            line-height: 1.45;
+            letter-spacing: 0.04em;
+        }
+
+        .system-message::before {
+            content: ">";
+            margin-right: 6px;
+            color: var(--cyan);
+        }
+
+        .system-message.error {
+            color: #ff9da6;
+        }
+
+        .system-message.error::before {
+            color: var(--red);
+        }
+
+        .system-message.success {
+            color: var(--green);
+        }
+
+        .status-track {
+            height: 4px;
+            margin-top: 12px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(103, 231, 240, 0.06);
+        }
+
+        .status-track span {
+            display: block;
+            width: 0%;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--cyan-dark), var(--cyan), var(--green));
+            box-shadow: 0 0 14px rgba(111, 246, 255, 0.38);
+            transition: width 0.55s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        .footer-code {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: rgba(132, 159, 167, 0.48);
+            font-size: 0.56rem;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+            opacity: 0;
+            animation: footerEnter 0.7s 1s ease forwards;
+        }
+
+        .footer-code::before,
+        .footer-code::after {
+            content: "";
+            width: 24px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(116, 225, 236, 0.26));
+        }
+
+        .footer-code::after {
+            transform: rotate(180deg);
+        }
+
+        /* =========================================================
+           5. ПРОЦЕС ПЕРЕВІРКИ
+           ========================================================= */
+        .scan-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: grid;
+            place-items: center;
+            padding:
+                    calc(18px + var(--safe-top))
+                    16px
+                    calc(18px + var(--safe-bottom));
+            visibility: hidden;
+            opacity: 0;
+            background:
+                    radial-gradient(circle at 50% 44%, rgba(42, 209, 219, 0.16), transparent 28%),
+                    rgba(1, 4, 7, 0.9);
+            backdrop-filter: blur(12px);
+            transition: opacity 0.45s ease, visibility 0s 0.45s;
+        }
+
+        .scan-overlay.visible {
+            visibility: visible;
+            opacity: 1;
+            transition-delay: 0s;
+        }
+
+        .scan-panel {
+            width: min(100%, 560px);
+            overflow: hidden;
+            border: 1px solid rgba(111, 246, 255, 0.25);
+            border-radius: 23px;
+            padding: clamp(24px, 7vw, 42px) clamp(18px, 6vw, 38px);
+            background:
+                    linear-gradient(145deg, rgba(9, 25, 34, 0.94), rgba(3, 9, 13, 0.98));
+            box-shadow:
+                    0 38px 110px rgba(0, 0, 0, 0.65),
+                    0 0 70px rgba(54, 223, 232, 0.09);
+            transform: translateY(25px) scale(0.96);
+            opacity: 0;
+        }
+
+        .scan-overlay.visible .scan-panel {
+            animation: scanPanelIn 0.7s cubic-bezier(.16, 1, .3, 1) forwards;
+        }
+
+        .scan-kicker {
+            color: var(--cyan);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.64rem;
+            font-weight: 900;
+            letter-spacing: 0.17em;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .scan-title {
+            min-height: 2.4em;
+            margin: 13px 0 0;
+            color: #efffff;
+            font-size: clamp(1.45rem, 7vw, 2.7rem);
+            line-height: 1.05;
+            letter-spacing: -0.05em;
+            text-align: center;
+            text-wrap: balance;
+        }
+
+        .scan-copy {
+            min-height: 2.8em;
+            margin: 12px 0 0;
+            color: #8aa3aa;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: clamp(0.69rem, 3vw, 0.84rem);
+            line-height: 1.55;
+            text-align: center;
+        }
+
+        .scanner-core {
+            position: relative;
+            width: clamp(112px, 34vw, 158px);
+            height: clamp(112px, 34vw, 158px);
+            margin: 26px auto 22px;
+            border-radius: 50%;
+        }
+
+        .scanner-core::before,
+        .scanner-core::after,
+        .scanner-orbit {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px solid rgba(111, 246, 255, 0.2);
+        }
+
+        .scanner-core::before {
+            inset: 12%;
+            border-color:
+                    rgba(111, 246, 255, 0.12)
+                    rgba(111, 246, 255, 0.7)
+                    rgba(111, 246, 255, 0.12)
+                    rgba(111, 246, 255, 0.7);
+            animation: rotateCW 1.8s linear infinite;
+        }
+
+        .scanner-core::after {
+            inset: 28%;
+            border: 0;
+            background:
+                    radial-gradient(circle, rgba(232, 255, 255, 0.94) 0 5%, var(--cyan) 6% 13%, rgba(79, 230, 239, 0.2) 14% 44%, transparent 46%);
+            box-shadow: 0 0 34px rgba(111, 246, 255, 0.3);
+            animation: corePulse 1.3s ease-in-out infinite;
+        }
+
+        .scanner-orbit {
+            border-style: dashed;
+            animation: rotateCCW 5s linear infinite;
+        }
+
+        .scan-progress {
+            height: 5px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(115, 227, 238, 0.07);
+        }
+
+        .scan-progress span {
+            display: block;
+            width: 0%;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--cyan-dark), var(--cyan), var(--green));
+            box-shadow: 0 0 16px rgba(111, 246, 255, 0.4);
+            transition: width 0.7s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        .scan-log {
+            min-height: 97px;
+            margin-top: 17px;
+            padding: 13px 14px;
+            border: 1px solid rgba(119, 230, 240, 0.1);
+            border-radius: 14px;
+            color: #769098;
+            background: rgba(1, 7, 10, 0.48);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: clamp(0.64rem, 2.7vw, 0.78rem);
+            line-height: 1.72;
+        }
+
+        .scan-log p {
+            margin: 0;
+            opacity: 0;
+            transform: translateY(5px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .scan-log p.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .scan-log p::before {
+            content: ">";
+            margin-right: 7px;
+            color: var(--cyan);
+        }
+
+        /* =========================================================
+           6. ВІДКРИТТЯ СИМВОЛУ
+           ========================================================= */
+        .reveal-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            display: grid;
+            place-items: center;
+            padding:
+                    calc(18px + var(--safe-top))
+                    16px
+                    calc(18px + var(--safe-bottom));
+            visibility: hidden;
+            opacity: 0;
+            background:
+                    radial-gradient(circle at 50% 44%, rgba(78, 239, 179, 0.18), transparent 28%),
+                    rgba(1, 5, 7, 0.94);
+            backdrop-filter: blur(13px);
+            transition: opacity 0.55s ease, visibility 0s 0.55s;
+        }
+
+        .reveal-screen.visible {
+            visibility: visible;
+            opacity: 1;
+            transition-delay: 0s;
+        }
+
+        .reveal-screen.flash::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            background: #f4fff7;
+            animation: revealFlash 0.95s ease-out forwards;
+        }
+
+        .reveal-burst {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 42vmax;
+            aspect-ratio: 1;
+            transform: translate(-50%, -50%) scale(0);
+            border-radius: 50%;
+            border: 1px solid rgba(142, 255, 198, 0.4);
+            box-shadow:
+                    0 0 0 10vmax rgba(77, 255, 178, 0.02),
+                    0 0 90px rgba(84, 255, 192, 0.18),
+                    inset 0 0 100px rgba(84, 255, 192, 0.1);
+            opacity: 0;
+        }
+
+        .reveal-screen.visible .reveal-burst {
+            animation: revealBurst 1.4s cubic-bezier(.16, 1, .3, 1) forwards;
+        }
+
+        .reveal-panel {
+            position: relative;
+            width: min(100%, 600px);
+            overflow: hidden;
+            border: 1px solid rgba(142, 255, 198, 0.3);
+            border-radius: 25px;
+            padding: clamp(25px, 7vw, 48px) clamp(18px, 6vw, 42px);
+            background:
+                    radial-gradient(circle at 50% 25%, rgba(74, 235, 174, 0.11), transparent 38%),
+                    linear-gradient(145deg, rgba(8, 30, 25, 0.95), rgba(3, 11, 13, 0.98));
+            box-shadow:
+                    0 38px 110px rgba(0, 0, 0, 0.66),
+                    0 0 80px rgba(53, 247, 175, 0.11),
+                    inset 0 0 42px rgba(105, 255, 199, 0.045);
+            transform: translateY(28px) scale(0.92);
+            opacity: 0;
+        }
+
+        .reveal-screen.visible .reveal-panel {
+            animation: revealPanelIn 0.9s 0.35s cubic-bezier(.16, 1, .3, 1) forwards;
+        }
+
+        .reveal-kicker {
+            color: var(--green);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: clamp(0.64rem, 2.8vw, 0.8rem);
+            font-weight: 900;
+            letter-spacing: 0.18em;
+            text-align: center;
+            text-transform: uppercase;
+            text-shadow: 0 0 18px rgba(142, 255, 198, 0.3);
+        }
+
+        .symbol-chamber {
+            position: relative;
+            width: clamp(150px, 48vw, 230px);
+            aspect-ratio: 1;
+            margin: 25px auto 20px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(142, 255, 198, 0.35);
+            border-radius: 34px;
+            transform: rotate(45deg);
+            background:
+                    radial-gradient(circle, rgba(221, 255, 237, 0.14), transparent 55%),
+                    rgba(4, 22, 18, 0.8);
+            box-shadow:
+                    0 0 55px rgba(84, 255, 192, 0.18),
+                    inset 0 0 42px rgba(84, 255, 192, 0.08);
+            animation: chamberFloat 3s ease-in-out infinite;
+        }
+
+        .symbol-chamber::before,
+        .symbol-chamber::after {
+            content: "";
+            position: absolute;
+            inset: 8%;
+            border: 1px dashed rgba(142, 255, 198, 0.28);
+            border-radius: 27px;
+        }
+
+        .symbol-chamber::before {
+            animation: rotateCW 16s linear infinite;
+        }
+
+        .symbol-chamber::after {
+            inset: 20%;
+            border-style: solid;
+            border-color:
+                    rgba(142, 255, 198, 0.1)
+                    rgba(142, 255, 198, 0.55)
+                    rgba(142, 255, 198, 0.1)
+                    rgba(142, 255, 198, 0.55);
+            animation: rotateCCW 10s linear infinite;
+        }
+
+        .revealed-symbol {
+            position: relative;
+            z-index: 2;
+            transform: rotate(-45deg);
+            color: #effff6;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: clamp(4rem, 20vw, 7rem);
+            font-weight: 950;
+            line-height: 1;
+            text-shadow:
+                    0 0 15px rgba(142, 255, 198, 0.7),
+                    0 0 48px rgba(84, 255, 192, 0.35);
+            opacity: 0;
+            filter: blur(12px);
+            animation: symbolReveal 0.8s 0.9s cubic-bezier(.16, 1.2, .3, 1) forwards;
+        }
+
+        .reveal-title {
+            margin: 0;
+            color: #f0fff7;
+            font-size: clamp(1.5rem, 7vw, 2.7rem);
+            line-height: 1.04;
+            letter-spacing: -0.045em;
+            text-align: center;
+            text-wrap: balance;
+        }
+
+        .reveal-copy {
+            margin: 13px auto 0;
+            color: #9cb5ad;
+            font-size: clamp(0.88rem, 3.5vw, 1.04rem);
+            line-height: 1.55;
+            text-align: center;
+        }
+
+        .reveal-copy strong {
+            color: var(--gold);
+        }
+
+        .save-key-button {
+            width: 100%;
+            min-height: 52px;
+            margin-top: 21px;
+            border: 1px solid rgba(142, 255, 198, 0.28);
+            border-radius: 15px;
+            color: #e6fff0;
+            background: rgba(76, 219, 163, 0.08);
+            font-size: 0.72rem;
+            font-weight: 900;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 180ms ease, transform 180ms ease;
+        }
+
+        .save-key-button:active {
+            transform: scale(0.99);
+            background: rgba(76, 219, 163, 0.14);
+        }
+
+        /* =========================================================
+           7. ПОМИЛКОВИЙ СТАН
+           ========================================================= */
+        .world.error-state {
+            animation: screenShake 0.56s ease;
+        }
+
+        .world.error-state .mission-card {
+            border-color: rgba(255, 96, 112, 0.52);
+            box-shadow:
+                    0 34px 90px rgba(0, 0, 0, 0.56),
+                    0 0 50px rgba(255, 67, 84, 0.16),
+                    inset 0 0 35px rgba(255, 67, 84, 0.06);
+        }
+
+        /* =========================================================
+           8. RESPONSIVE
+           ========================================================= */
+        @media (min-width: 700px) {
+            :root {
+                --radius: 30px;
+            }
+
+            .shell {
+                padding-inline: 22px;
+                gap: 18px;
+            }
+
+            .answers {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .answer-button {
+                min-height: 64px;
+            }
+        }
+
+        @media (max-height: 720px) and (max-width: 699px) {
+            .shell {
+                align-content: start;
+            }
+
+            .card-inner {
+                padding-top: 19px;
+                padding-bottom: 19px;
+            }
+
+            h1 {
+                font-size: clamp(1.85rem, 8vw, 2.45rem);
+            }
+
+            .question-shell {
+                margin-top: 16px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+            }
+
+            .noise,
+            .scanlines {
+                display: none;
+            }
+        }
+
+        /* =========================================================
+           9. KEYFRAMES
+           ========================================================= */
+        @keyframes gridDrift {
+            to { transform: translate3d(-34px, 34px, 0); }
+        }
+
+        @keyframes fogA {
+            to { transform: translate3d(22vw, 9vh, 0) scale(1.12); }
+        }
+
+        @keyframes fogB {
+            to { transform: translate3d(-18vw, -12vh, 0) scale(1.08); }
+        }
+
+        @keyframes noiseShift {
+            0% { transform: translate3d(0, 0, 0); }
+            25% { transform: translate3d(2%, -1%, 0); }
+            50% { transform: translate3d(-1%, 2%, 0); }
+            75% { transform: translate3d(1%, 1%, 0); }
+            100% { transform: translate3d(-2%, -1%, 0); }
+        }
+
+        @keyframes bootGridMove {
+            to { transform: translate3d(-32px, 32px, 0); }
+        }
+
+        @keyframes sweep {
+            0%, 35% { transform: translateX(-130%); }
+            78%, 100% { transform: translateX(130%); }
+        }
+
+        @keyframes bootLogoPulse {
+            50% {
+                transform: rotate(45deg) scale(1.07);
+                box-shadow:
+                        0 0 42px rgba(77, 231, 240, 0.23),
+                        inset 0 0 27px rgba(77, 231, 240, 0.13);
+            }
+        }
+
+        @keyframes startPulse {
+            50% {
+                filter: brightness(1.08);
+                box-shadow:
+                        0 18px 48px rgba(52, 216, 222, 0.35),
+                        0 0 58px rgba(85, 235, 242, 0.28),
+                        inset 0 1px rgba(255, 255, 255, 0.9);
+            }
+        }
+
+        @keyframes enterTop {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes cardEnter {
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes panelSweep {
+            0%, 65% { transform: translateX(-130%); }
+            82%, 100% { transform: translateX(130%); }
+        }
+
+        @keyframes footerEnter {
+            to { opacity: 1; }
+        }
+
+        @keyframes wrongAnswer {
+            20%, 60% { transform: translateX(-4px); }
+            40%, 80% { transform: translateX(4px); }
+        }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            18% { transform: translate3d(-5px, 1px, 0); }
+            36% { transform: translate3d(5px, -1px, 0); }
+            54% { transform: translate3d(-3px, 0, 0); }
+            72% { transform: translate3d(3px, 1px, 0); }
+        }
+
+        @keyframes scanPanelIn {
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        @keyframes rotateCW {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes rotateCCW {
+            to { transform: rotate(-360deg); }
+        }
+
+        @keyframes corePulse {
+            50% { transform: scale(1.13); filter: brightness(1.35); }
+        }
+
+        @keyframes revealFlash {
+            0% { opacity: 0; }
+            10% { opacity: 1; }
+            24% { opacity: 0.94; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes revealBurst {
+            0% { transform: translate(-50%, -50%) scale(0.1); opacity: 0.9; }
+            65% { opacity: 0.72; }
+            100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+        }
+
+        @keyframes revealPanelIn {
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        @keyframes chamberFloat {
+            50% {
+                transform: rotate(45deg) translateY(-8px) scale(1.02);
+                box-shadow:
+                        0 0 72px rgba(84, 255, 192, 0.25),
+                        inset 0 0 48px rgba(84, 255, 192, 0.11);
+            }
+        }
+
+        @keyframes symbolReveal {
+            0% {
+                opacity: 0;
+                filter: blur(12px);
+                transform: rotate(-45deg) scale(0.28);
+            }
+            60% {
+                opacity: 1;
+                filter: blur(1px);
+                transform: rotate(-45deg) scale(1.15);
+            }
+            100% {
+                opacity: 1;
+                filter: blur(0);
+                transform: rotate(-45deg) scale(1);
+            }
+        }
+
+        .boot-screen:not(.hidden) .boot-logo {
+            animation:
+                    bootLogoPulse 1.6s ease-in-out infinite,
+                    puzzleMusicPulse 2.85s ease-in-out infinite;
+        }
+
+        @keyframes puzzleMusicPulse {
+            50% {
+                filter: brightness(1.1);
+                box-shadow:
+                        0 0 46px rgba(77, 231, 240, 0.23),
+                        inset 0 0 29px rgba(77, 231, 240, 0.13);
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+<main class="world" id="world">
+    <!-- =======================================================
+         ПОЧАТКОВИЙ ЕКРАН
+         ======================================================= -->
+    <section class="boot-screen" id="bootScreen" aria-live="polite">
+        <div class="boot-grid" aria-hidden="true"></div>
+
+        <div class="boot-panel">
+            <div class="boot-logo" aria-hidden="true"></div>
+            <div class="boot-kicker">Протокол фрагмента // запуск</div>
+            <h2 class="boot-title" id="bootTitle">Система очікує активації</h2>
+            <p class="boot-status" id="bootStatus">Увімкни звук і розпочни дешифрування</p>
+
+            <button class="start-button" id="startButton" type="button">
+                <span class="start-dot" aria-hidden="true"></span>
+                <span>АКТИВУВАТИ ФРАГМЕНТ</span>
+            </button>
+
+            <div class="boot-progress" aria-hidden="true">
+                <span id="bootProgress"></span>
+            </div>
+
+            <div class="boot-nodes" id="bootNodes" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- =======================================================
+         ФОНОВІ ЕЛЕМЕНТИ
+         ======================================================= -->
+    <div class="background" aria-hidden="true"></div>
+    <canvas id="particleCanvas" aria-hidden="true"></canvas>
+    <div class="fog fog-a" aria-hidden="true"></div>
+    <div class="fog fog-b" aria-hidden="true"></div>
+
+    <!-- =======================================================
+         ГОЛОВНА КАРТКА З ПИТАННЯМ
+         ======================================================= -->
+    <section class="shell">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-copy">
+            <strong>KEY PROTOCOL</strong>
+            <small id="brandSubtitle">FRAGMENT // 03</small>
+          </span>
+            </div>
+
+            <div class="mission-chip" id="missionChip">Ключ 01 / ...</div>
+        </header>
+
+        <article class="mission-card" id="missionCard">
+            <span class="corner corner-tl" aria-hidden="true"></span>
+            <span class="corner corner-tr" aria-hidden="true"></span>
+            <span class="corner corner-br" aria-hidden="true"></span>
+            <span class="corner corner-bl" aria-hidden="true"></span>
+
+            <div class="card-inner">
+                <div class="eyebrow" id="eyebrow">Зашифрований фрагмент // 01</div>
+
+                <h1>
+                    Розблокуй
+                    <span class="accent">наступний ключ.</span>
+                </h1>
+
+                <p class="intro" id="introText">
+                    Система приховала символ усередині захищеного фрагмента.
+                    <strong>Правильна відповідь запустить дешифрування.</strong>
+                </p>
+
+                <section class="question-shell" aria-labelledby="questionText">
+                    <div class="question-label">
+                        <span>Перевірка доступу</span>
+                        <strong id="difficultyLabel">Рівень 01</strong>
+                    </div>
+
+                    <p class="question-text" id="questionText"></p>
+
+                    <div class="answers" id="answers"></div>
+
+                    <p class="system-message" id="systemMessage" aria-live="polite">
+                        Обери відповідь для запуску перевірки...
+                    </p>
+
+                    <div class="status-track" aria-hidden="true">
+                        <span id="statusProgress"></span>
+                    </div>
+                </section>
+            </div>
+        </article>
+
+        <div class="footer-code">
+            Encrypted fragment · secure local channel
+        </div>
+    </section>
+
+    <!-- =======================================================
+         ЕКРАН ПЕРЕВІРКИ ВІДПОВІДІ
+         ======================================================= -->
+    <section class="scan-overlay" id="scanOverlay" aria-hidden="true">
+        <div class="scan-panel" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+            <div class="scan-kicker" id="scanKicker">Перевірка відповіді</div>
+            <h2 class="scan-title" id="scanTitle">Сканування сигналу...</h2>
+            <p class="scan-copy" id="scanCopy">Підключення до ядра фрагмента</p>
+
+            <div class="scanner-core" aria-hidden="true">
+                <div class="scanner-orbit"></div>
+            </div>
+
+            <div class="scan-progress" aria-hidden="true">
+                <span id="scanProgress"></span>
+            </div>
+
+            <div class="scan-log">
+                <p id="scanLog1">Зчитування відповіді...</p>
+                <p id="scanLog2">Порівняння з пам’яттю артефакту...</p>
+                <p id="scanLog3">Очікування рішення ядра...</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- =======================================================
+         ФІНАЛЬНЕ ВІДКРИТТЯ ОДНОГО СИМВОЛУ
+         ======================================================= -->
+    <section class="reveal-screen" id="revealScreen" aria-hidden="true">
+        <div class="reveal-burst" aria-hidden="true"></div>
+
+        <div class="reveal-panel" role="dialog" aria-modal="true" aria-labelledby="revealTitle">
+            <div class="reveal-kicker" id="revealKicker">Фрагмент розшифровано</div>
+
+            <div class="symbol-chamber" aria-hidden="true">
+                <div class="revealed-symbol" id="revealedSymbol">A</div>
+            </div>
+
+            <h2 class="reveal-title" id="revealTitle">КЛЮЧ №1 ОТРИМАНО</h2>
+
+            <p class="reveal-copy" id="revealCopy">
+                Запиши цей символ. Він знадобиться для відкриття Головного Сховища.
+            </p>
+
+            <button class="save-key-button" id="saveKeyButton" type="button">
+                Символ збережено
+            </button>
+        </div>
+    </section>
+
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="noise" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+</main>
+
+<script>
+    "use strict";
+
+    const PAGE_CONFIG = {
+        keyNumber: 5,
+        totalKeys: 7,
+
+        missionLabel: "Зашифрований фрагмент",
+        difficulty: "Рівень 02",
+
+        question: "Літак летів між Україною та Польщею і впав точно на кордоні. Де поховають тих, хто вижив?",
+
+        answers: [
+            { id: "a", text: "В Україні" },
+            { id: "b", text: "У Польщі" },
+            { id: "c", text: "На кордоні" },
+            { id: "d", text: "Ніде" }
+        ],
+
+        correctAnswerId: "d",
+
+        revealedSymbol: "0",
+
+        introText:
+            "Система приховала символ усередині захищеного фрагмента. " +
+            "Правильна відповідь запустить дешифрування.",
+
+        revealTitle: "КЛЮЧ №2 ОТРИМАНО",
+
+        revealMessage:
+            "Запиши цей символ. Він знадобиться для відкриття Головного Сховища.",
+
+        timingScale: 1.15,
+        volumeMultiplier: 4.5
+    };
+
+    /* =========================================================
+       DOM
+       ========================================================= */
+    const world = document.getElementById("world");
+    const bootScreen = document.getElementById("bootScreen");
+    const bootTitle = document.getElementById("bootTitle");
+    const bootStatus = document.getElementById("bootStatus");
+    const startButton = document.getElementById("startButton");
+    const bootProgress = document.getElementById("bootProgress");
+    const bootNodes = [...document.querySelectorAll("#bootNodes span")];
+
+    const brandSubtitle = document.getElementById("brandSubtitle");
+    const missionChip = document.getElementById("missionChip");
+    const eyebrow = document.getElementById("eyebrow");
+    const introText = document.getElementById("introText");
+    const difficultyLabel = document.getElementById("difficultyLabel");
+    const questionText = document.getElementById("questionText");
+    const answersNode = document.getElementById("answers");
+    const systemMessage = document.getElementById("systemMessage");
+    const statusProgress = document.getElementById("statusProgress");
+
+    const scanOverlay = document.getElementById("scanOverlay");
+    const scanKicker = document.getElementById("scanKicker");
+    const scanTitle = document.getElementById("scanTitle");
+    const scanCopy = document.getElementById("scanCopy");
+    const scanProgress = document.getElementById("scanProgress");
+    const scanLogs = [
+        document.getElementById("scanLog1"),
+        document.getElementById("scanLog2"),
+        document.getElementById("scanLog3")
+    ];
+
+    const revealScreen = document.getElementById("revealScreen");
+    const revealKicker = document.getElementById("revealKicker");
+    const revealedSymbol = document.getElementById("revealedSymbol");
+    const revealTitle = document.getElementById("revealTitle");
+    const revealCopy = document.getElementById("revealCopy");
+    const saveKeyButton = document.getElementById("saveKeyButton");
+
+    const particleCanvas = document.getElementById("particleCanvas");
+    const particleContext = particleCanvas.getContext("2d");
+
+    let isProcessing = false;
+    let audioContext = null;
+    let audioLimiter = null;
+    let ambientMaster = null;
+    let ambientStarted = false;
+    let ambientTimer = null;
+    let ambientTargetLevel = 0.065;
+
+    /* =========================================================
+       УТИЛІТИ
+       ========================================================= */
+    function sleep(milliseconds) {
+        return new Promise((resolve) =>
+            window.setTimeout(resolve, milliseconds * PAGE_CONFIG.timingScale)
+        );
+    }
+
+    function setSystemMessage(text, state = "neutral") {
+        systemMessage.textContent = text;
+        systemMessage.classList.remove("error", "success");
+
+        if (state !== "neutral") {
+            systemMessage.classList.add(state);
+        }
+    }
+
+    function disableAnswers(disabled = true) {
+        [...answersNode.querySelectorAll(".answer-button")]
+            .forEach((button) => {
+                button.disabled = disabled;
+            });
+    }
+
+    /* =========================================================
+       ЗАПОВНЕННЯ ШАБЛОНУ
+       ========================================================= */
+    function applyConfig() {
+        const paddedKey = String(PAGE_CONFIG.keyNumber).padStart(2, "0");
+        const paddedTotal = String(PAGE_CONFIG.totalKeys).padStart(2, "0");
+
+        document.title = `Key ${paddedKey} — Fragment Protocol`;
+
+        brandSubtitle.textContent = `FRAGMENT // ${paddedKey}`;
+        missionChip.textContent = `KEY ${paddedKey} / ${paddedTotal}`;
+        eyebrow.textContent = `${PAGE_CONFIG.missionLabel} // ${paddedKey}`;
+        introText.innerHTML =
+            PAGE_CONFIG.introText.replace(
+                "Правильна відповідь",
+                "<strong>Правильна відповідь</strong>"
+            );
+        difficultyLabel.textContent = PAGE_CONFIG.difficulty;
+        questionText.textContent = PAGE_CONFIG.question;
+        revealedSymbol.textContent = PAGE_CONFIG.revealedSymbol;
+        revealTitle.textContent = PAGE_CONFIG.revealTitle;
+        revealCopy.textContent = PAGE_CONFIG.revealMessage;
+
+        answersNode.innerHTML = "";
+
+        PAGE_CONFIG.answers.forEach((answer, index) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "answer-button";
+            button.dataset.answerId = answer.id;
+            button.dataset.index = String(index + 1).padStart(2, "0");
+            button.textContent = answer.text;
+
+            button.addEventListener("click", () => handleAnswer(button, answer.id));
+            answersNode.appendChild(button);
+        });
+    }
+
+    /* =========================================================
+       WEB AUDIO
+       ========================================================= */
+    function getAudioContext() {
+        if (!audioContext) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+
+            audioContext = new AudioCtx();
+
+            audioLimiter = audioContext.createDynamicsCompressor();
+            audioLimiter.threshold.value = -18;
+            audioLimiter.knee.value = 18;
+            audioLimiter.ratio.value = 9;
+            audioLimiter.attack.value = 0.004;
+            audioLimiter.release.value = 0.22;
+            audioLimiter.connect(audioContext.destination);
+        }
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+
+        return audioContext;
+    }
+
+    function duckBackgroundAudio(duration = 0.8, ratio = 0.14) {
+        const context = getAudioContext();
+        if (!context || !ambientMaster) return;
+
+        const now = context.currentTime;
+        const restoreTime = now + Math.max(0.28, duration);
+        const duckedLevel = Math.max(0.005, ambientTargetLevel * ratio);
+
+        ambientMaster.gain.cancelScheduledValues(now);
+        ambientMaster.gain.setTargetAtTime(
+            duckedLevel,
+            now,
+            0.035
+        );
+        ambientMaster.gain.setTargetAtTime(
+            ambientTargetLevel,
+            restoreTime,
+            0.2
+        );
+    }
+
+    function playTone({
+                          frequency,
+                          duration,
+                          type = "sine",
+                          volume = 0.03,
+                          delay = 0
+                      }) {
+        const context = getAudioContext();
+        if (!context) return;
+
+        // Звуки вибору, перевірки та відкриття автоматично приглушують фон.
+        duckBackgroundAudio(duration + delay + 0.16, 0.11);
+
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const start = context.currentTime + delay;
+
+        const boostedVolume = Math.min(
+            volume * PAGE_CONFIG.volumeMultiplier,
+            0.48
+        );
+
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(
+            boostedVolume,
+            start + 0.025
+        );
+        gain.gain.exponentialRampToValueAtTime(
+            0.0001,
+            start + duration
+        );
+
+        oscillator.connect(gain);
+        gain.connect(audioLimiter || context.destination);
+
+        oscillator.start(start);
+        oscillator.stop(start + duration + 0.04);
+    }
+
+    function playBackgroundTone({
+                                    frequency,
+                                    duration,
+                                    type = "sine",
+                                    volume = 0.01,
+                                    delay = 0
+                                }) {
+        const context = getAudioContext();
+        if (!context || !ambientMaster) return;
+
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const start = context.currentTime + delay;
+        const backgroundVolume = Math.min(
+            volume * PAGE_CONFIG.volumeMultiplier,
+            0.13
+        );
+
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(
+            backgroundVolume,
+            start + 0.045
+        );
+        gain.gain.exponentialRampToValueAtTime(
+            0.0001,
+            start + duration
+        );
+
+        oscillator.connect(gain);
+        gain.connect(ambientMaster);
+
+        oscillator.start(start);
+        oscillator.stop(start + duration + 0.04);
+    }
+
+    function startAmbientMusic() {
+        if (ambientStarted) return;
+
+        const context = getAudioContext();
+        if (!context) return;
+
+        ambientStarted = true;
+
+        // Keep a master bus, but remove all permanent low-frequency drones.
+        ambientMaster = context.createGain();
+        ambientMaster.gain.setValueAtTime(0.0001, context.currentTime);
+        ambientTargetLevel = 0.065;
+        ambientMaster.gain.exponentialRampToValueAtTime(
+            ambientTargetLevel,
+            context.currentTime + 1.4
+        );
+        ambientMaster.connect(audioLimiter || context.destination);
+
+        // A more curious puzzle progression:
+        // Am9 → Fmaj7 → Cadd9 → G6.
+        const puzzleProgression = [
+            {
+                bass: 110.00,
+                chord: [220.00, 261.63, 329.63, 493.88],
+                motif: [440.00, 523.25, 659.25, 587.33]
+            },
+            {
+                bass: 87.31,
+                chord: [174.61, 220.00, 261.63, 329.63],
+                motif: [349.23, 440.00, 523.25, 440.00]
+            },
+            {
+                bass: 130.81,
+                chord: [196.00, 261.63, 329.63, 392.00],
+                motif: [392.00, 523.25, 659.25, 523.25]
+            },
+            {
+                bass: 98.00,
+                chord: [196.00, 246.94, 293.66, 392.00],
+                motif: [392.00, 493.88, 587.33, 493.88]
+            }
+        ];
+
+        let phraseIndex = 0;
+
+        function playPuzzlePhrase() {
+            if (document.hidden) return;
+
+            const phrase = puzzleProgression[
+            phraseIndex % puzzleProgression.length
+                ];
+
+            // A short bass pulse gives movement without humming continuously.
+            playBackgroundTone({
+                frequency: phrase.bass,
+                duration: 1.65,
+                type: "sine",
+                volume: 0.011,
+                delay: 0
+            });
+
+            // Soft glass-like chord.
+            phrase.chord.forEach((frequency, noteIndex) => {
+                playBackgroundTone({
+                    frequency,
+                    duration: 2.45,
+                    type: noteIndex % 2 === 0 ? "triangle" : "sine",
+                    volume: 0.0054 + noteIndex * 0.0008,
+                    delay: noteIndex * 0.055
+                });
+            });
+
+            // Playful encrypted motif.
+            const motifPattern = [
+                phrase.motif[0],
+                phrase.motif[1],
+                phrase.motif[2],
+                phrase.motif[1],
+                phrase.motif[3]
+            ];
+
+            motifPattern.forEach((frequency, noteIndex) => {
+                playBackgroundTone({
+                    frequency,
+                    duration: 0.48,
+                    type: noteIndex === 2 ? "sine" : "triangle",
+                    volume: 0.007,
+                    delay: 0.24 + noteIndex * 0.32
+                });
+            });
+
+            // Tiny digital response phrase on alternating bars.
+            if (phraseIndex % 2 === 1) {
+                [0, 2, 1].forEach((motifIndex, noteIndex) => {
+                    playBackgroundTone({
+                        frequency: phrase.motif[motifIndex] * 2,
+                        duration: 0.38,
+                        type: "sine",
+                        volume: 0.0038,
+                        delay: 1.72 + noteIndex * 0.2
+                    });
+                });
+            }
+
+            phraseIndex += 1;
+        }
+
+        playPuzzlePhrase();
+        ambientTimer = window.setInterval(playPuzzlePhrase, 2850);
+    }
+
+    function playBootTheme() {
+        const notes = [
+            [110, 0.00],
+            [146.83, 0.36],
+            [164.81, 0.72],
+            [220, 1.12],
+            [293.66, 1.56]
+        ];
+
+        notes.forEach(([frequency, delay], index) => {
+            playTone({
+                frequency,
+                duration: 1.35,
+                type: index % 2 === 0 ? "triangle" : "sine",
+                volume: 0.02,
+                delay
+            });
+
+            playTone({
+                frequency: frequency / 2,
+                duration: 1.85,
+                type: "sine",
+                volume: 0.014,
+                delay
+            });
+        });
+    }
+
+    function playSelectionSound(index) {
+        playTone({
+            frequency: 260 + index * 42,
+            duration: 0.16,
+            type: "triangle",
+            volume: 0.018
+        });
+    }
+
+    function playErrorSound() {
+        playTone({ frequency: 155, duration: 0.22, type: "sawtooth", volume: 0.04 });
+        playTone({ frequency: 92, duration: 0.36, type: "square", volume: 0.032, delay: 0.12 });
+    }
+
+    function playDecryptRise() {
+        const context = getAudioContext();
+        if (!context) return;
+
+        duckBackgroundAudio(4.2, 0.05);
+
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const filter = context.createBiquadFilter();
+
+        oscillator.type = "sawtooth";
+        oscillator.frequency.setValueAtTime(72, context.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(
+            620,
+            context.currentTime + 3.5
+        );
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(180, context.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(
+            2400,
+            context.currentTime + 3.5
+        );
+
+        gain.gain.setValueAtTime(0.0001, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.16, context.currentTime + 0.8);
+        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 3.8);
+
+        oscillator.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioLimiter || context.destination);
+
+        oscillator.start();
+        oscillator.stop(context.currentTime + 4);
+    }
+
+    function playRevealTheme() {
+        const progression = [
+            { bass: 73.42, chord: [146.83, 185, 220, 293.66] },
+            { bass: 98, chord: [196, 246.94, 293.66, 392] },
+            { bass: 110, chord: [220, 277.18, 329.63, 440] }
+        ];
+
+        let delay = 0;
+
+        progression.forEach((bar, barIndex) => {
+            playTone({
+                frequency: bar.bass,
+                duration: 1.65,
+                type: "sine",
+                volume: 0.03,
+                delay
+            });
+
+            bar.chord.forEach((frequency, index) => {
+                playTone({
+                    frequency,
+                    duration: 1.72,
+                    type: index < 2 ? "triangle" : "sine",
+                    volume: 0.015 + index * 0.0015,
+                    delay: delay + index * 0.04
+                });
+            });
+
+            [0, 1, 2, 1, 3].forEach((noteIndex, index) => {
+                playTone({
+                    frequency: bar.chord[noteIndex] * 2,
+                    duration: 0.52,
+                    type: "triangle",
+                    volume: 0.012,
+                    delay: delay + 0.15 + index * 0.22
+                });
+            });
+
+            delay += 1.52;
+        });
+
+        [293.66, 369.99, 440, 587.33, 739.99].forEach((frequency, index) => {
+            playTone({
+                frequency,
+                duration: 1.1,
+                type: "sine",
+                volume: 0.016,
+                delay: delay + index * 0.14
+            });
+        });
+    }
+
+    /* =========================================================
+       ЗАВАНТАЖЕННЯ
+       ========================================================= */
+    async function runBootSequence() {
+        startButton.classList.add("started");
+        startAmbientMusic();
+        playBootTheme();
+
+        await sleep(420);
+        bootProgress.style.width = "18%";
+        bootTitle.textContent = "Завантаження фрагмента...";
+        bootStatus.textContent = "Підключення до локального вузла";
+
+        await sleep(600);
+        bootProgress.style.width = "39%";
+        bootTitle.textContent = "Пошук зашифрованих даних...";
+        bootStatus.textContent = "Сканування структури артефакту";
+
+        for (let index = 0; index < bootNodes.length; index += 1) {
+            await sleep(125);
+            bootNodes[index].classList.add("active");
+            bootStatus.textContent = `Сектор ${index + 1} / ${bootNodes.length} підтверджено`;
+
+            playTone({
+                frequency: 240 + index * 26,
+                duration: 0.07,
+                type: "sine",
+                volume: 0.009
+            });
+        }
+
+        bootProgress.style.width = "75%";
+        bootTitle.textContent = "ФРАГМЕНТ ЗНАЙДЕНО";
+        bootStatus.textContent = "Підготовка перевірки доступу";
+
+        await sleep(750);
+        bootProgress.style.width = "100%";
+        bootTitle.textContent = "ПРОТОКОЛ ГОТОВИЙ";
+        bootStatus.textContent = "Доступ до питання відкрито";
+
+        playTone({ frequency: 523.25, duration: 0.32, type: "sine", volume: 0.022 });
+        playTone({ frequency: 783.99, duration: 0.4, type: "triangle", volume: 0.018, delay: 0.12 });
+
+        await sleep(900);
+        bootScreen.classList.add("hidden");
+    }
+
+    /* =========================================================
+       ВІДПОВІДЬ
+       ========================================================= */
+    async function handleAnswer(button, answerId) {
+        if (isProcessing) return;
+
+        isProcessing = true;
+        disableAnswers(true);
+
+        [...answersNode.querySelectorAll(".answer-button")]
+            .forEach((item) => item.classList.remove("selected"));
+
+        button.classList.add("selected");
+
+        const answerIndex = PAGE_CONFIG.answers.findIndex(
+            (answer) => answer.id === answerId
+        );
+
+        playSelectionSound(answerIndex);
+        statusProgress.style.width = "18%";
+        setSystemMessage("Відповідь зафіксовано. Запуск перевірки...");
+
+        await sleep(500);
+        await runScanSequence(button, answerId);
+    }
+
+    async function runScanSequence(button, answerId) {
+        scanOverlay.classList.add("visible");
+        scanOverlay.setAttribute("aria-hidden", "false");
+
+        scanKicker.textContent = "Перевірка відповіді";
+        scanTitle.textContent = "СКАНУВАННЯ СИГНАЛУ...";
+        scanCopy.textContent = "Підключення до пам’яті артефакту";
+        scanProgress.style.width = "0%";
+        scanLogs.forEach((log) => log.classList.remove("visible"));
+
+        await sleep(550);
+        scanProgress.style.width = "22%";
+        scanLogs[0].classList.add("visible");
+
+        playTone({ frequency: 185, duration: 1.2, type: "sine", volume: 0.016 });
+
+        await sleep(850);
+        scanProgress.style.width = "51%";
+        scanLogs[1].classList.add("visible");
+
+        playTone({ frequency: 246.94, duration: 1.1, type: "triangle", volume: 0.016 });
+
+        await sleep(950);
+        scanProgress.style.width = "79%";
+        scanLogs[2].classList.add("visible");
+        scanCopy.textContent = "Ядро аналізує відповідь...";
+
+        await sleep(1250);
+        scanProgress.style.width = "100%";
+
+        if (answerId === PAGE_CONFIG.correctAnswerId) {
+            await handleCorrectAnswer(button);
+        } else {
+            await handleWrongAnswer(button);
+        }
+    }
+
+    async function handleWrongAnswer(button) {
+        scanKicker.textContent = "Доступ відхилено";
+        scanTitle.textContent = "ВІДПОВІДЬ НЕ ПІДТВЕРДЖЕНО";
+        scanCopy.textContent = "Фрагмент залишається заблокованим";
+
+        playErrorSound();
+
+        if (navigator.vibrate) {
+            navigator.vibrate([45, 35, 70]);
+        }
+
+        await sleep(950);
+        scanOverlay.classList.remove("visible");
+        scanOverlay.setAttribute("aria-hidden", "true");
+
+        world.classList.remove("error-state");
+        void world.offsetWidth;
+        world.classList.add("error-state");
+
+        button.classList.remove("selected");
+        button.classList.add("wrong");
+        statusProgress.style.width = "0%";
+        setSystemMessage("Артефакт відхилив відповідь. Спробуй ще раз.", "error");
+
+        await sleep(900);
+        button.classList.remove("wrong");
+        world.classList.remove("error-state");
+        disableAnswers(false);
+        isProcessing = false;
+    }
+
+    async function handleCorrectAnswer(button) {
+        button.classList.remove("selected");
+        button.classList.add("correct");
+
+        scanKicker.textContent = "Доступ підтверджено";
+        scanTitle.textContent = "ВІДПОВІДЬ ПРИЙНЯТО";
+        scanCopy.textContent = "Запуск дешифрування фрагмента";
+
+        playDecryptRise();
+
+        if (navigator.vibrate) {
+            navigator.vibrate([35, 30, 35, 30, 90]);
+        }
+
+        await sleep(950);
+        scanProgress.style.width = "18%";
+        scanTitle.textContent = "ДЕШИФРУВАННЯ...";
+        scanLogs[0].textContent = "Розпакування захищеного шару...";
+        scanLogs[1].textContent = "Відновлення пошкоджених даних...";
+        scanLogs[2].textContent = "Формування ключового символу...";
+
+        scanLogs.forEach((log) => log.classList.remove("visible"));
+
+        await sleep(650);
+        scanLogs[0].classList.add("visible");
+        scanProgress.style.width = "39%";
+
+        await sleep(900);
+        scanLogs[1].classList.add("visible");
+        scanProgress.style.width = "68%";
+
+        await sleep(1100);
+        scanLogs[2].classList.add("visible");
+        scanProgress.style.width = "91%";
+        scanCopy.textContent = "...";
+
+        await sleep(1350);
+        scanProgress.style.width = "100%";
+
+        await sleep(600);
+        scanOverlay.classList.remove("visible");
+        scanOverlay.setAttribute("aria-hidden", "true");
+
+        revealScreen.classList.add("visible", "flash");
+        revealScreen.setAttribute("aria-hidden", "false");
+        playRevealTheme();
+
+        if (navigator.vibrate) {
+            navigator.vibrate([45, 25, 45, 25, 120]);
+        }
+
+        statusProgress.style.width = "100%";
+        setSystemMessage("Фрагмент успішно розшифровано.", "success");
+    }
+
+    saveKeyButton.addEventListener("click", () => {
+        saveKeyButton.textContent = "✓ КЛЮЧ ЗБЕРЕЖЕНО";
+        saveKeyButton.disabled = true;
+
+        playTone({
+            frequency: 880,
+            duration: 0.45,
+            type: "sine",
+            volume: 0.02
+        });
+    });
+
+    /* =========================================================
+       PARTICLES
+       ========================================================= */
+    const particleState = {
+        width: 0,
+        height: 0,
+        dpr: 1,
+        particles: [],
+        frame: null,
+        lastTime: 0
+    };
+
+    function createParticle() {
+        const depth = Math.random();
+
+        return {
+            x: Math.random() * particleState.width,
+            y: Math.random() * particleState.height,
+            radius: 0.45 + depth * 1.35,
+            speed: 5 + depth * 14,
+            drift: (Math.random() - 0.5) * (7 + depth * 8),
+            alpha: 0.08 + depth * 0.32,
+            phase: Math.random() * Math.PI * 2
+        };
+    }
+
+    function resizeParticles() {
+        particleState.dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+        particleState.width = window.innerWidth;
+        particleState.height = window.innerHeight;
+
+        particleCanvas.width = Math.round(particleState.width * particleState.dpr);
+        particleCanvas.height = Math.round(particleState.height * particleState.dpr);
+        particleCanvas.style.width = `${particleState.width}px`;
+        particleCanvas.style.height = `${particleState.height}px`;
+
+        particleContext.setTransform(
+            particleState.dpr, 0, 0, particleState.dpr, 0, 0
+        );
+
+        const count = window.innerWidth < 700 ? 38 : 70;
+        particleState.particles = Array.from({ length: count }, createParticle);
+    }
+
+    function drawParticles(time) {
+        const delta = Math.min((time - particleState.lastTime) / 1000, 0.034);
+        particleState.lastTime = time;
+
+        particleContext.clearRect(0, 0, particleState.width, particleState.height);
+
+        for (const particle of particleState.particles) {
+            particle.y -= particle.speed * delta;
+            particle.x += Math.sin(time * 0.00045 + particle.phase) * particle.drift * delta;
+
+            if (particle.y < -8) {
+                particle.y = particleState.height + 8;
+                particle.x = Math.random() * particleState.width;
+            }
+
+            if (particle.x < -8) particle.x = particleState.width + 8;
+            if (particle.x > particleState.width + 8) particle.x = -8;
+
+            const pulse = 0.72 + Math.sin(time * 0.0013 + particle.phase) * 0.28;
+
+            particleContext.beginPath();
+            particleContext.arc(
+                particle.x,
+                particle.y,
+                particle.radius,
+                0,
+                Math.PI * 2
+            );
+            particleContext.fillStyle =
+                `rgba(142, 247, 242, ${particle.alpha * pulse})`;
+            particleContext.fill();
+        }
+
+        particleState.frame = requestAnimationFrame(drawParticles);
+    }
+
+    function startParticles() {
+        resizeParticles();
+
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            drawParticles(0);
+            cancelAnimationFrame(particleState.frame);
+            return;
+        }
+
+        particleState.frame = requestAnimationFrame(drawParticles);
+    }
+
+    window.addEventListener("resize", () => {
+        clearTimeout(window.__fragmentResizeTimer);
+        window.__fragmentResizeTimer = window.setTimeout(resizeParticles, 140);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+            cancelAnimationFrame(particleState.frame);
+        } else if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            particleState.lastTime = performance.now();
+            particleState.frame = requestAnimationFrame(drawParticles);
+        }
+    });
+
+    /* =========================================================
+       START
+       ========================================================= */
+    applyConfig();
+    startParticles();
+
+    startButton.addEventListener("click", async () => {
+        startButton.disabled = true;
+        await runBootSequence();
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (
+            !bootScreen.classList.contains("hidden") &&
+            !startButton.disabled &&
+            (event.key === "Enter" || event.key === " ")
+        ) {
+            event.preventDefault();
+            startButton.click();
+        }
+    });
+</script>
+</body>
+</html>
